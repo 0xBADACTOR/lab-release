@@ -71,6 +71,8 @@ lab_reset() {
   echo -e "${G}[LAB] reset done — wifi + tailscale back${R}"
 }
 
+menu_case() { bash ~/bin/lab-menu; }
+
 case "$1" in
   status) lab_status ;;
   clean) lab_clean ;;

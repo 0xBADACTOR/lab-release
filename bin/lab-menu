@@ -25,6 +25,8 @@ EOF
 }
 conf_load
 
+DY() { echo $(( $(tput lines 2>/dev/null || echo 24) - 13 )); }
+
 title() { echo -e "\n${G}$BANNER$N\n${G}  $1$N\n${G}$BANNER$N"; }
 ask()   { read -p "$(echo -e ${Y}"  ? $1: "${N})" ; }
 info()  { echo -e "${B}[i]${N} $1"; }
@@ -46,7 +48,7 @@ menu_loop() {
   tmux has-session -t root 2>/dev/null || bash ~/xterm_launch.sh >/dev/null 2>&1
   sleep 2
   while true; do
-    CHOICE=$(dialog --stdout --begin 19 1 --title "LAB MENU" --menu "click an option — mouse works" 8 62 21 \
+    CHOICE=$(dialog --begin "$(DY)" 1 --title "LAB MENU" --menu "click an option — mouse works" 12 62 21 \
       "1"  "Metasploit — reverse-shell listener" \
       "2"  "Metasploit — port scan a target" \
       "3"  "Wifite — automated Wi-Fi attack" \
@@ -99,7 +101,7 @@ menu_loop() {
       23) hack_device ;;
       24) clone_site ;;
       0) ~/bin/lab status; echo; ~/bin/lab clean; read -p "  press enter";;
-      q|Q) dialog --stdout --begin 20 10 --title "LAB MENU" --msgbox "bye. stay smarter than the lock." 6 40; exit 0;;
+      q|Q) dialog --begin "$(DY)" 10 --title "LAB MENU" --msgbox "bye. stay smarter than the lock." 6 40; exit 0;;
       *) warn "not a choice"; sleep 1;;
     esac
   done
@@ -306,7 +308,7 @@ proxies_run() {
 # --- 12) config + reset ------------------------------------------
 config_run() {
   while true; do
-    CC=$(dialog --stdout --begin 19 1 --title "CONFIG" --menu "defaults: LHOST=${LHOST:-127.0.0.1} · LPORT=${LPORT:-4444} · IFACE=${IFACE:-wlan1} · port=${SRVPORT:-8080}" 8 62 8 \
+    CC=$(dialog --begin "$(DY)" 1 --title "CONFIG" --menu "defaults: LHOST=${LHOST:-127.0.0.1} · LPORT=${LPORT:-4444} · IFACE=${IFACE:-wlan1} · port=${SRVPORT:-8080}" 8 62 8 \
       "0" "SET DEFAULTS ONCE (reused everywhere)" \
       "1" "show current lab config" \
       "2" "change default interface" \
@@ -452,7 +454,7 @@ EOF
 <button style="background:#22c55e;color:#000;border:0;padding:12px 30px;border-radius:6px;cursor:pointer;font-weight:700">Connect</button>
 <p style="font-size:11px;color:#666">__NAME__ lab — never enter real passwords</p></div></body></html>
 EOF
-  TP=$(dialog --stdout --begin 19 1 --title "PHISHING TEMPLATES" --menu "pick a template" 7 50 5 \
+  TP=$(dialog --begin "$(DY)" 1 --title "PHISHING TEMPLATES" --menu "pick a template" 7 50 5 \
     "1" "Microsoft 365" \
     "2" "Google sign-in" \
     "3" "Wi-Fi captive portal" \
@@ -539,7 +541,7 @@ wordlist_builder() {
 # --- 21) tunnels ------------------------------------------------
 tunnels_run() {
   title "SSH TUNNELS — PORT FORWARDS"
-  TT=$(dialog --stdout --begin 19 1 --title "SSH TUNNELS" --menu "what kind of tunnel?" 7 50 4 \
+  TT=$(dialog --begin "$(DY)" 1 --title "SSH TUNNELS" --menu "what kind of tunnel?" 7 50 4 \
     "1" "local forward (reach a remote service)" \
     "2" "remote forward (expose a local service)" \
     "3" "socks proxy (dynamic)" 3>&1 1>&2 2>&3)
