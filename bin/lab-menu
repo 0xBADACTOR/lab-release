@@ -73,6 +73,7 @@ menu_loop() {
       "22" "BETERCAP — arp spoof + sniff" \
       "23" "HACK A DEVICE — payload + listener" \
       "24" "CLONE A SITE — template from any URL" \
+      "25" "BACK TO NORMAL — kill everything, undo tor/proxy/mac" \
       "Q"  "Quit" 3>&1 1>&2 2>&3)
     [ -z "$CHOICE" ] && CHOICE=Q
     case $CHOICE in
@@ -100,11 +101,53 @@ menu_loop() {
       22) bettercap_run ;;
       23) hack_device ;;
       24) clone_site ;;
+      25) back_to_normal ;;
       0) ~/bin/lab status; echo; ~/bin/lab clean; read -p "  press enter";;
       q|Q) dialog --begin "$(DY)" 10 --title "LAB MENU" --msgbox "bye. stay smarter than the lock." 6 40; exit 0;;
       *) warn "not a choice"; sleep 1;;
     esac
   done
+}
+
+# --- back to normal: switch EVERYTHING off + undo changes -------
+back_to_normal() {
+  title "BACK TO NORMAL"
+  warn "killing listeners/tunnels/servers + undoing tor/proxy/mac changes"
+  ask "confirm [y/N]" ; C="$(echo ${REPLY:-n} | tr A-Z a-z)"
+  [ "$C" != "y" ] && { info "cancelled"; return; }
+  # tor off
+  sudo systemctl stop tor 2>/dev/null
+  info "tor: stopped"
+  # restore proxychains (remove our socks line, back to strict_chain)
+  sudo sed -i "/socks5 127.0.0.1 9050/d" /etc/proxychains4.conf 2>/dev/null
+  sudo sed -i "s/^dynamic_chain/#dynamic_chain/; s/^#strict_chain/strict_chain/" /etc/proxychains4.conf 2>/dev/null
+  info "proxychains: restored to default"
+  # firefox proxy prefs — put back whatever was there
+  for PROF in ~/.mozilla/firefox/*.default*; do
+    [ -d "$PROF" ] || continue
+    if [ -f "$PROF/user.js.lab-bak" ]; then
+      mv -f "$PROF/user.js.lab-bak" "$PROF/user.js"
+      info "firefox prefs: restored ($PROF)"
+    else
+      rm -f "$PROF/user.js"
+      info "firefox prefs: cleared ($PROF)"
+    fi
+  done
+  # mac back to permanent
+  sudo ip link set wlan1 down 2>/dev/null
+  sudo macchanger -p wlan1 2>&1 | grep -E "Current|Permanent" | head -2
+  sudo ip link set wlan1 up 2>/dev/null
+  # kill everything we may have started
+  pkill -f "ssh -N" 2>/dev/null; pkill -f "ssh -D" 2>/dev/null
+  pkill -f "server.py" 2>/dev/null; pkill -f "nc -l" 2>/dev/null
+  pkill -f "msfconsole" 2>/dev/null; pkill -f "bettercap" 2>/dev/null
+  pkill -f "wifite" 2>/dev/null; pkill -f "airodump-ng" 2>/dev/null
+  pkill -f "aireplay-ng" 2>/dev/null; pkill -f "hydra " 2>/dev/null
+  pkill -f "sqlmap" 2>/dev/null; pkill -f "gobuster" 2>/dev/null
+  pkill -f "tshark" 2>/dev/null; pkill -f "http.server" 2>/dev/null
+  info "listeners + tunnels + servers: killed"
+  good "back to normal — the lab is clean"
+  read -p "  press enter"
 }
 
 # --- 1) metasploit reverse-shell listener --------------------
@@ -298,6 +341,7 @@ proxies_run() {
       "3" "CHECK — your real IP vs tor exit IP" \
       "4" "shuffle MAC (wlan1)" \
       "5" "stop tor" \
+      "6" "BACK TO NORMAL — switch it all off" \
       "Q" "done" 3>&1 1>&2 2>&3)
     [ -z "$TT" ] && TT=Q
     case $TT in
@@ -333,6 +377,7 @@ EOF
          read -p "  press enter";;
       5) sudo systemctl stop tor 2>/dev/null; info "tor stopped"
          read -p "  press enter";;
+      6) back_to_normal; return;;
       q|Q) return;;
     esac
   done
@@ -348,6 +393,7 @@ config_run() {
       "3" "change default wordlist" \
       "4" "lab reset (networking)" \
       "5" "check OBS rig (optional, needs obs_check on PATH)" \
+      "6" "BOOST TX POWER — max signal on the adapter" \
       "Q" "back to menu" 3>&1 1>&2 2>&3)
     [ -z "$CC" ] && CC=Q
     case $CC in
@@ -362,10 +408,32 @@ config_run() {
       3) ask "default wordlist [${WORDLIST:-/usr/share/wordlists/rockyou.txt}]" ; WORDLIST="${REPLY:-$WORDLIST}"; conf_save;;
       4) ~/bin/lab reset; read -p "  press enter";;
       5) if command -v obs_check >/dev/null 2>&1; then obs_check "${OBS_HOST:-127.0.0.1}"; else warn "obs_check not on PATH — skip"; fi; read -p "  press enter";;
+      6) boost_txpower ;;
       q|Q) return;;
       *) warn "not a choice";;
     esac
   done
+}
+
+# --- boost tx power: max signal on the adapter -----------------
+boost_txpower() {
+  title "BOOST TX POWER — MAX SIGNAL"
+  info "why: the adapter defaults to the world-country (00) low power —"
+  info "     setting a no-limit country + 30 dBm wakes it up"
+  ask "interface [${IFACE:-wlan1}]" ; BIF="${REPLY:-$IFACE}"
+  ask "country code [BZ — no EIRP limit; try BO, ZW, US]" ; BREG="${REPLY:-BZ}"
+  ask "power in dBm [30]" ; BPWR="${REPLY:-30}"
+  sudo ip link set "$BIF" down 2>/dev/null
+  sudo iw reg set "$BREG" 2>/dev/null
+  sudo iwconfig "$BIF" txpower "$BPWR" 2>/dev/null
+  sudo ip link set "$BIF" up 2>/dev/null
+  echo "--- country:"
+  sudo iw reg get 2>/dev/null | grep -E "country|DFS" | head -2
+  echo "--- power on $BIF:"
+  sudo iwconfig "$BIF" 2>/dev/null | grep -E "Tx-Power|Mode" | head -2
+  good "boost applied — check with: iwconfig $BIF | grep Tx-Power"
+  info "note: re-apply after reboots (add it to ~/bin/lab setup if you want it permanent)"
+  read -p "  press enter"
 }
 
 # --- 13) nmap ------------------------------------------------
@@ -728,4 +796,5 @@ PYEOF
 }
 
 # --- entry ------------------------------------------------------
-menu_loop
+# only auto-start when run directly (sourcing lets other scripts reuse the functions)
+[[ "${BASH_SOURCE[0]}" == "$0" ]] && menu_loop
