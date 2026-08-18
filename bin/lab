@@ -1,0 +1,80 @@
+#!/bin/bash
+# ===== LAB — one-command lab control =====
+#   lab            -> setup: recreate tmux sessions + styled terminals
+#   lab status     -> green status readout
+#   lab clean      -> stop scans, drop monitor mode, restore NM
+#   lab reset      -> FULL networking reset (monitor off, NM up, home wifi back)
+export DISPLAY=:0
+
+G="\033[38;5;82m"; R="\033[0m"
+
+lab_status() {
+  echo -e "${G}┌──────────────────────────────────────────────┐"
+  echo -e "│  ${R}\033[1mLAB — STATUS${G}                     │"
+  echo -e "${G}├──────────────────────────────────────────────┤"
+  echo -e "${G}│  wlan0:    $(ip -br addr show wlan0 2>/dev/null | awk '{print $3}' | cut -d/ -f1 || echo down)"
+  echo -e "${G}│  wlan1:    $(iw dev wlan1 info 2>/dev/null | grep type | awk '{print $2}' || echo absent)"
+  echo -e "${G}│  tailnet:  $(ip -4 addr show tailscale0 2>/dev/null | grep inet | awk '{print $2}' | cut -d/ -f1 || echo down)"
+  echo -e "${G}│  tmux:     $(tmux ls 2>/dev/null | awk '{printf "%s ", $1}' | head -c 30 || echo none)"
+  echo -e "${G}│  scans:    $(ps aux | grep -cE '[a]irodump|[a]ircrack|[h]ashcat' || echo 0)"
+  echo -e "${G}│  recs:     $(ls ~/recordings/*.mkv 2>/dev/null | wc -l) takes · caps: $(ls ~/captures/*.cap 2>/dev/null | wc -l)"
+  echo -e "${G}└──────────────────────────────────────────────┘${R}"
+}
+
+lab_setup() {
+  tmux new-session -d -s root -x 100 -y 28 2>/dev/null
+  tmux new-session -d -s earwig -x 100 -y 34 2>/dev/null
+  tmux new-session -d -s lab 2>/dev/null
+  if command -v xdotool >/dev/null && [ -n "$DISPLAY" ]; then
+    bash ~/xterm_launch.sh 2>/dev/null | tail -2
+  else
+    echo -e "${G}tmux sessions ready: tmux attach -t root / earwig / lab${R}"
+  fi
+  echo -e "${G}LAB UP — ROOT + EARWIG terminals live${R}"
+}
+
+lab_clean() {
+  echo -e "${G}[LAB] cleaning...${R}"
+  sudo pkill -f "airodump-ng" 2>/dev/null
+  sudo pkill -f "aircrack-ng" 2>/dev/null
+  sudo pkill -f "aireplay-ng" 2>/dev/null
+  sudo pkill -f "hcxdumptool" 2>/dev/null
+  sudo pkill -f "hashcat" 2>/dev/null
+  sudo pkill -f "tcpdump" 2>/dev/null
+  sudo airmon-ng stop wlan1 >/dev/null 2>&1
+  sudo ip link set wlan1 down 2>/dev/null
+  sudo systemctl start NetworkManager 2>/dev/null
+  echo -e "${G}[LAB] clean: scans stopped, wlan1 managed+down, NM up${R}"
+}
+
+lab_reset() {
+  echo -e "${G}[LAB] full networking reset...${R}"
+  # 1. kill everything fighting for the radios
+  sudo pkill -f "airodump-ng" 2>/dev/null
+  sudo pkill -f "aircrack-ng" 2>/dev/null
+  sudo pkill -f "aireplay-ng" 2>/dev/null
+  sudo pkill -f "hcxdumptool" 2>/dev/null
+  sudo pkill -f "hashcat" 2>/dev/null
+  sudo pkill -f "tcpdump" 2>/dev/null
+  sudo pkill -f "wpa_supplicant" 2>/dev/null
+  sudo pkill -f "hostapd" 2>/dev/null
+  # 2. radios back to normal
+  sudo airmon-ng stop wlan1 >/dev/null 2>&1
+  sudo rfkill unblock wifi 2>/dev/null
+  sudo ip link set wlan1 up 2>/dev/null
+  # 3. NetworkManager takes over (home wifi reconnects)
+  sudo systemctl restart NetworkManager 2>/dev/null
+  sleep 8
+  # 4. verify
+  echo -e "${G}[LAB] wlan0: $(ip -br addr show wlan0 2>/dev/null | awk '{print $3}' | cut -d/ -f1 || echo down)${R}"
+  echo -e "${G}[LAB] tailnet: $(ip -4 addr show tailscale0 2>/dev/null | grep inet | awk '{print $2}' | cut -d/ -f1 || echo down)${R}"
+  echo -e "${G}[LAB] reset done — wifi + tailscale back${R}"
+}
+
+case "$1" in
+  status) lab_status ;;
+  clean) lab_clean ;;
+  reset) lab_reset ;;
+  menu) menu_case ;;
+  *) lab_setup ;;
+esac

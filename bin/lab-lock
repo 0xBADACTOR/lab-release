@@ -1,0 +1,45 @@
+#!/bin/bash
+# ===== LAB GUARDIAN — keeps ROOT + EARWIG alive and pinned =====
+# Usage: lab lock | lab unlock
+export DISPLAY=:0
+export XAUTHORITY=${XAUTHORITY:-$HOME/.Xauthority}
+
+lab_lock() {
+  pkill -f "lab-guardian" 2>/dev/null
+  setsid nohup bash -c '
+    while true; do
+      R=$(xdotool search --name "ROOT" 2>/dev/null | head -1)
+      E=$(xdotool search --name "EARWIG" 2>/dev/null | head -1)
+      if [ -z "$R" ] || [ -z "$E" ]; then
+        # missing for 3 checks in a row -> relaunch (only then, never mid-take kills)
+        MISS=$((MISS + 1))
+        if [ "$MISS" -ge 3 ]; then
+          tmux new-session -d -s root -x 100 -y 28 2>/dev/null
+          tmux new-session -d -s earwig -x 100 -y 34 2>/dev/null
+          tmux new-session -d -s lab 2>/dev/null
+          bash ~/xterm_launch.sh >/dev/null 2>&1
+          MISS=0
+          sleep 3
+        fi
+      else
+        MISS=0
+      fi
+      W=$(xdotool search --name "ROOT" 2>/dev/null | head -1)
+      [ -n "$W" ] && xdotool windowsize "$W" 635 400 && xdotool windowmove "$W" 655 67
+      W=$(xdotool search --name "EARWIG" 2>/dev/null | head -1)
+      [ -n "$W" ] && xdotool windowsize "$W" 635 560 && xdotool windowmove "$W" 655 542
+      sleep 2
+    done
+  ' lab-guardian >/dev/null 2>&1 &
+  echo "LAB GUARDIAN: ROOT + EARWIG stay alive + pinned"
+}
+
+lab_unlock() {
+  pkill -f "lab-guardian" 2>/dev/null
+  echo "LAB UNLOCKED: guardian stopped"
+}
+
+case "$1" in
+  unlock) lab_unlock ;;
+  *) lab_lock ;;
+esac

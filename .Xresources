@@ -1,0 +1,34 @@
+! ===== THE SECURITY SHED — xterm/X11 mad look =====
+XTerm*faceName: DejaVu Sans Mono
+XTerm*faceSize: 10
+XTerm*background: #000000
+XTerm*foreground: #22c55e
+XTerm*color0: #000000
+XTerm*color1: #ef4444
+XTerm*color2: #22c55e
+XTerm*color3: #eab308
+XTerm*color4: #3b82f6
+XTerm*color5: #a855f7
+XTerm*color6: #22d3ee
+XTerm*color7: #d1d5db
+XTerm*color8: #4b5563
+XTerm*color9: #f87171
+XTerm*color10: #4ade80
+XTerm*color11: #facc15
+XTerm*color12: #60a5fa
+XTerm*color13: #c084fc
+XTerm*color14: #67e8f9
+XTerm*color15: #ffffff
+XTerm*scrollBar: false
+XTerm*rightScrollBar: false
+XTerm*menuBar: false
+XTerm*internalBorder: 8
+XTerm*charClass: 33:48,35:48,37:48,42:48,45-47:48,64:48,95:48,126:48
+XTerm*termName: xterm-256color
+XTerm*utf8: always
+XTerm*eightBitInput: false
+XTerm*locale: true
+XTerm*loginShell: true
+XTerm*cursorColor: #22c55e
+XTerm*pointerColorBackground: #000000
+XTerm*pointerColorForeground: #22c55e
