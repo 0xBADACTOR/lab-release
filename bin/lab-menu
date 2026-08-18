@@ -25,7 +25,7 @@ EOF
 }
 conf_load
 
-DY() { echo $(( $(tput lines 2>/dev/null || echo 24) - 13 )); }
+DY() { echo $(( $(tput lines 2>/dev/null || echo 24) - 11 )); }
 
 title() { echo -e "\n${G}$BANNER$N\n${G}  $1$N\n${G}$BANNER$N"; }
 ask()   { read -p "$(echo -e ${Y}"  ? $1: "${N})" ; }
@@ -48,7 +48,7 @@ menu_loop() {
   tmux has-session -t root 2>/dev/null || bash ~/xterm_launch.sh >/dev/null 2>&1
   sleep 2
   while true; do
-    CHOICE=$(dialog --begin "$(DY)" 1 --title "LAB MENU" --menu "click an option — mouse works" 12 62 21 \
+    CHOICE=$(dialog --begin "$(DY)" 1 --title "LAB MENU" --menu "click an option — mouse works" 10 60 21 \
       "1"  "Metasploit — reverse-shell listener" \
       "2"  "Metasploit — port scan a target" \
       "3"  "Wifite — automated Wi-Fi attack" \
@@ -291,18 +291,51 @@ proxies_run() {
   grep -q "socks5 127.0.0.1 9050" /etc/proxychains4.conf || echo "socks5 127.0.0.1 9050" | sudo tee -a /etc/proxychains4.conf >/dev/null
   sudo systemctl start tor 2>/dev/null; sleep 3
   good "tor: $(sudo systemctl is-active tor 2>/dev/null)"
-  info "exit IP through tor: $(timeout 20 proxychains4 -q curl -s ifconfig.me 2>/dev/null || echo 'checking...')"
-  ask "shuffle the Alfa MAC (wlan1) now? [y/N]" ; M="$(echo ${REPLY:-n} | tr A-Z a-z)"
-  if [ "$M" = "y" ]; then
-    sudo ip link set wlan1 down 2>/dev/null
-    sudo macchanger -r wlan1 2>&1 | grep -E "Current|New" 
-    sudo ip link set wlan1 up 2>/dev/null
-    good "wlan1 MAC shuffled"
-  fi
-  info "use: proxychains4 nmap -sT 1.2.3.4   (routed through tor)"
-  info "use: proxychains4 curl ifconfig.me   (check the exit IP)"
-  info "use: sudo macchanger -r wlan1        (randomize any interface)"
-  read -p "  press enter"
+  while true; do
+    TT=$(dialog --begin "$(DY)" 1 --title "PROXIES" --menu "tor is a door — you must walk through it" 10 62 6 \
+      "1" "route FIREFOX through tor (writes proxy prefs)" \
+      "2" "run a command through tor (proxychains)" \
+      "3" "CHECK — your real IP vs tor exit IP" \
+      "4" "shuffle MAC (wlan1)" \
+      "5" "stop tor" \
+      "Q" "done" 3>&1 1>&2 2>&3)
+    [ -z "$TT" ] && TT=Q
+    case $TT in
+      1) PROF=$(ls -d ~/.mozilla/firefox/*.default* 2>/dev/null | head -1)
+         if [ -z "$PROF" ]; then warn "no firefox profile found"; else
+           cat > "$PROF/user.js" << 'EOF'
+user_pref("network.proxy.type", 1);
+user_pref("network.proxy.socks", "127.0.0.1");
+user_pref("network.proxy.socks_port", 9050);
+user_pref("network.proxy.socks_remote_dns", true);
+user_pref("network.proxy.http", "");
+user_pref("network.proxy.ssl", "");
+EOF
+           good "firefox proxy prefs written to $PROF/user.js"
+           info "restart firefox — everything it does now goes through tor"
+         fi
+         read -p "  press enter";;
+      2) ask "the command to route through tor (e.g. curl ifconfig.me)" ; CMD="${REPLY}"
+         mk_pane root "proxychains4 -q $CMD"
+         good "running through tor in pane [root]"
+         read -p "  press enter";;
+      3) info "your REAL IP:   $(timeout 15 curl -s ifconfig.me 2>/dev/null || echo unreachable)"
+         TORIP=$(timeout 30 proxychains4 -q curl -s https://api.ipify.org 2>/dev/null)
+         TOROK=$(timeout 30 proxychains4 -q curl -s https://check.torproject.org 2>/dev/null | grep -ci "congratulations")
+         info "TOR exit IP:    ${TORIP:-unreachable}"
+         [ "$TOROK" != "0" ] && [ -n "$TOROK" ] && good "tor confirmed — check.torproject.org says yes"
+         good "the site you visit through tor sees the exit IP, not yours"
+         read -p "  press enter";;
+      4) sudo ip link set wlan1 down 2>/dev/null
+         sudo macchanger -r wlan1 2>&1 | grep -E "Current|New"
+         sudo ip link set wlan1 up 2>/dev/null
+         good "wlan1 MAC shuffled"
+         read -p "  press enter";;
+      5) sudo systemctl stop tor 2>/dev/null; info "tor stopped"
+         read -p "  press enter";;
+      q|Q) return;;
+    esac
+  done
 }
 
 # --- 12) config + reset ------------------------------------------
@@ -541,24 +574,53 @@ wordlist_builder() {
 # --- 21) tunnels ------------------------------------------------
 tunnels_run() {
   title "SSH TUNNELS — PORT FORWARDS"
-  TT=$(dialog --begin "$(DY)" 1 --title "SSH TUNNELS" --menu "what kind of tunnel?" 7 50 4 \
-    "1" "local forward (reach a remote service)" \
+  TT=$(dialog --begin "$(DY)" 1 --title "TUNNELS" --menu "pick a tunnel — explanations follow" 10 60 7 \
+    "1" "local forward (reach a remote service via ssh)" \
     "2" "remote forward (expose a local service)" \
-    "3" "socks proxy (dynamic)" 3>&1 1>&2 2>&3)
-  ask "ssh jump host (user@host)" ; JUMP="${REPLY}"
+    "3" "socks proxy (browse as the jumpbox)" \
+    "4" "SCAN a target via SSH tunnel (socks)" \
+    "5" "SCAN a target via tor" \
+    "Q" "back" 3>&1 1>&2 2>&3)
+    [ -z "$TT" ] && TT=Q
   case $TT in
-    1) ask "remote service host" ; RH="${REPLY:-127.0.0.1}"
+    1) ask "ssh jump host (user@host)" ; JUMP="${REPLY}"
+       ask "remote service host" ; RH="${REPLY:-127.0.0.1}"
        ask "remote port" ; RP="${REPLY}"
        ask "local port" ; LP="${REPLY:-$RP}"
        mk_pane root "ssh -N -L $LP:$RH:$RP $JUMP"
-       good "local:$LP -> $RH:$RP via $JUMP — browse http://127.0.0.1:$LP" ;;
-    2) ask "local port to expose" ; LP="${REPLY}"
+       good "local:$LP -> $RH:$RP via $JUMP — browse http://127.0.0.1:$LP"
+       info "explained: the remote service looks local — traffic rides the ssh tunnel" ;;
+    2) ask "ssh jump host (user@host)" ; JUMP="${REPLY}"
+       ask "local port to expose" ; LP="${REPLY}"
        ask "remote bind port" ; RP="${REPLY:-$LP}"
        mk_pane root "ssh -N -R $RP:127.0.0.1:$LP $JUMP"
-       good "$JUMP:$RP -> your 127.0.0.1:$LP" ;;
-    3) ask "local socks port [1080]" ; SP="${REPLY:-1080}"
+       good "$JUMP:$RP -> your 127.0.0.1:$LP"
+       info "explained: anyone on the jumpbox can reach your local service via $RP" ;;
+    3) ask "ssh jump host (user@host)" ; JUMP="${REPLY}"
+       ask "local socks port [1080]" ; SP="${REPLY:-1080}"
        mk_pane root "ssh -N -D $SP $JUMP"
-       good "socks proxy on 127.0.0.1:$SP — point proxychains/browser at it" ;;
+       good "socks proxy on 127.0.0.1:$SP"
+       info "explained: apps pointed at this proxy come out of the JUMPBOX's IP, not yours"
+       info "  use: proxychains4 -f ~/.pc-ssh.conf <cmd>   (socks -> ssh)" ;;
+    4) ask "ssh jump host (user@host)" ; JUMP="${REPLY}"
+       ask "target IP to scan" ; TGT="${REPLY}"
+       # socks config for the ssh tunnel
+       cat > ~/.pc-ssh.conf << 'EOF'
+dynamic_chain
+proxy_dns
+[ProxyList]
+socks5 127.0.0.1 1080
+EOF
+       mk_pane root "ssh -N -D 1080 $JUMP"
+       sleep 2
+       mk_pane root "proxychains4 -f ~/.pc-ssh.conf nmap -sT -Pn -n $TGT"
+       good "scan running in pane [root]"
+       info "explained: the target sees the JUMPBOX's IP — only TCP scans work (-sT)" ;;
+    5) ask "target IP to scan" ; TGT="${REPLY}"
+       mk_pane root "proxychains4 -q nmap -sT -Pn -n $TGT"
+       good "scan running in pane [root]"
+       info "explained: target sees a TOR EXIT ip — slow, and some sites block tor"
+       info "  tip: if the target blocks tor, use option 4 with your own ssh box" ;;
   esac
   read -p "  press enter"
 }
