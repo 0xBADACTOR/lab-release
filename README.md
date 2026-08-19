@@ -133,7 +133,10 @@ types itself out live on screen. `WATCH ME WORK` (menu 26) opens it.
 `lab-chat` is a terminal chat client (SECURITY SHED branded) that talks to an
 OpenAI-compatible endpoint (default `127.0.0.1:8645`, easily re-pointed).
 Type `you ▸`, get `hermes ▸` replies — no browser, no phone, camera-ready.
-Menu 27 opens it; `/exit` leaves.
+Menu 27 opens it; `/exit` leaves. The full wiring — the reverse
+tunnel, the proxy, the MCP route where an agent drives the lab as tools, and
+**every account you need and who it's with** — lives in
+[`docs/AI-CONNECTION.md`](docs/AI-CONNECTION.md).
 
 ### 🎨 The branding
 

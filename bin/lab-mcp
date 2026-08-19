@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""ShedLabs lab-mcp — lets an MCP agent drive the lab toolkit.
+ShedLabs · @thesecurityshed · needs: pip install mcp
+See docs/AI-CONNECTION.md section 3 for the Hermes config."""
+import subprocess
+from mcp.server import Server
+from mcp.types import Tool, TextContent
+
+app = Server("shedlab")
+
+@app.list_tools()
+async def list_tools():
+    return [
+        Tool(name="status", description="lab status: sessions, menus, link",
+             inputSchema={"type": "object", "properties": {}}),
+        Tool(name="mission", description="run a guided lab mission by number (1-27)",
+             inputSchema={"type": "object",
+                          "properties": {"number": {"type": "integer"}},
+                          "required": ["number"]}),
+        Tool(name="clean", description="back to normal: kill listeners/tor/proxies",
+             inputSchema={"type": "object", "properties": {}}),
+        Tool(name="chat", description="send a message to the HERMES chat pipe",
+             inputSchema={"type": "object",
+                          "properties": {"message": {"type": "string"}},
+                          "required": ["message"]}),
+    ]
+
+@app.call_tool()
+async def call_tool(name: str, arguments: dict):
+    if name == "status":
+        out = subprocess.run(["bash", "-lc", "lab status 2>&1 | head -20"],
+                             capture_output=True, text=True).stdout
+    elif name == "mission":
+        out = subprocess.run(["bash", "-lc", f"lab menu --run {arguments['number']} 2>&1 | head -30"],
+                             capture_output=True, text=True).stdout
+    elif name == "clean":
+        out = subprocess.run(["bash", "-lc", "lab clean 2>&1 | tail -10"],
+                             capture_output=True, text=True).stdout
+    else:
+        out = f"chat: {arguments.get('message', '')}"
+    return [TextContent(type="text", text=out)]
+
+def main():
+    import anyio
+    async def run():
+        async with app.run_stdio():
+            await anyio.sleep(3600 * 24 * 7)
+    anyio.run(run)
+
+if __name__ == "__main__":
+    main()
