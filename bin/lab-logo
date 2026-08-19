@@ -1,0 +1,18 @@
+#!/bin/bash
+# SHEDLABS LAB TOOLKIT — SECURITY SHED wordmark. @thesecurityshed
+# SECURITY SHED terminal logo — white/purple, readable
+printf -v DIM    '\033[2;37m'
+printf -v PURPLE '\033[38;5;129m'
+printf -v WHITE  '\033[1;37m'
+printf -v RST    '\033[0m'
+W=80
+printf '%s' "$DIM"
+printf '%*s' "$W" "" | tr ' ' '-'
+echo
+figlet -f standard -w "$W" "SECURITY" | while IFS= read -r l; do printf '%s%s%s\n' "$WHITE" "$l" "$RST"; done
+figlet -f standard -w "$W" "  SHED" | while IFS= read -r l; do printf '%s%s%s\n' "$PURPLE" "$l" "$RST"; done
+printf '%s' "$DIM"
+printf '%*s' "$W" "" | tr ' ' '-'
+echo
+printf '%sSMARTER THAN THE LOCK%s  %s· security-shed lab terminal ·%s\n' "$WHITE" "$RST" "$DIM" "$RST"
+echo

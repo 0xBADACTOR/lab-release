@@ -1,0 +1,17 @@
+# SECURITY SHED dialog theme — black + green/white, no blue
+use_colors = ON
+screen_color = (black,black,ON)
+shadow_color = (black,black,OFF)
+dialog_color = (white,black,OFF)
+title_color = (green,black,ON)
+border_color = (green,black,ON)
+button_active_color = (black,green,ON)
+button_inactive_color = (white,black,OFF)
+tag_color = (white,black,OFF)
+tag_selected_color = (black,green,ON)
+item_color = (white,black,OFF)
+item_selected_color = (black,green,ON)
+menubox_color = (white,black,OFF)
+menubox_border_color = (green,black,ON)
+inputbox_color = (white,black,OFF)
+inputbox_border_color = (green,black,ON)

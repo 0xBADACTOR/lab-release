@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+# SHEDLABS LAB TOOLKIT — terminal AI chat (HERMES CHAT). @thesecurityshed
+"""HERMES CHAT — the Security Shed's terminal link to the agent.
+Speaks to the Hermes OpenAI-compatible proxy (reverse-tunnelled from the lab server).
+Usage: lab-chat   (Ctrl+C / /exit to leave)
+"""
+import json, os, sys, urllib.request
+
+URL   = "http://127.0.0.1:8645/v1/chat/completions"
+MODEL = "z-ai/glm-5.3"
+TOKEN = "shed-lab"
+GREEN, CYAN, WHITE, DIM, RST = "\033[1;32m", "\033[1;36m", "\033[1;37m", "\033[2;37m", "\033[0m"
+
+def banner():
+    os.system("clear")
+    os.system("~/bin/lab-logo")
+    print(f"\n{DIM}type a message — /exit to leave · link: reverse tunnel → hermes proxy{RST}\n")
+
+def ask(reply):
+    body = json.dumps({"model": MODEL, "messages": reply, "stream": False}).encode()
+    req = urllib.request.Request(URL, data=body, headers={
+        "Content-Type": "application/json", "Authorization": f"Bearer {TOKEN}",
+        "User-Agent": "hermes-chat/1.0 (security-shed; terminal)"})
+    with urllib.request.urlopen(req, timeout=180) as resp:
+        data = json.load(resp)
+    return data["choices"][0]["message"]["content"].strip()
+
+def main():
+    banner()
+    history = []
+    while True:
+        try:
+            sys.stdout.write(f"\n{GREEN}you ▸{RST} ")
+            sys.stdout.flush()
+            msg = input().strip()
+        except (EOFError, KeyboardInterrupt):
+            break
+        if msg.lower() in ("/exit", "/quit", "exit"):
+            break
+        if not msg:
+            continue
+        history.append({"role": "user", "content": msg})
+        sys.stdout.write(f"{GREEN}hermes ▸{RST} ")
+        sys.stdout.flush()
+        try:
+            reply = ask(history)
+        except Exception as e:
+            reply = f"[link error: {e}]"
+        print(f"{WHITE}{reply}{RST}")
+        history.append({"role": "assistant", "content": reply})
+        history = history[-20:]
+    print(f"\n{DIM}— link closed · smart as a lock, smarter than the lock —{RST}\n")
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,33 @@
+#!/bin/bash
+# SHEDLABS LAB TOOLKIT — OPS window + agent connect/disconnect stamps. @thesecurityshed
+# ops-ensure: the agent's live window — open + stamp on every connection
+# Rule: whenever the agent (Hermes) connects, this window is on screen,
+# shows the connect time, and stays until the agent disconnects.
+#   ops-ensure        = connect: open window + stamp CONNECTED
+#   ops-ensure bye    = disconnect: stamp DISCONNECTED (window stays)
+export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority 2>/dev/null
+
+if [ "$1" = "bye" ]; then
+  tmux has-session -t ops 2>/dev/null || exit 0
+  tmux send-keys -t ops "echo \"[AGENT DISCONNECTED — $(date '+%H:%M:%S %d/%m/%Y')] — window stays, next connection re-stamps\"" Enter
+  exit 0
+fi
+
+# 1. the ops tmux session always exists
+tmux has-session -t ops 2>/dev/null || tmux new-session -d -s ops -x 100 -y 28 2>/dev/null
+
+# 2. the OPS xterm is always visible
+if ! xdotool search --name "^OPS$" 2>/dev/null | grep -q .; then
+  setsid nohup xterm -T OPS -geometry 100x28+30+80 -e "tmux attach -t ops" >/dev/null 2>&1 &
+  sleep 2
+fi
+
+# 3. stamp the connection time
+tmux send-keys -t ops C-c 2>/dev/null
+tmux send-keys -t ops "clear" Enter
+sleep 1
+tmux send-keys -t ops "echo \"==============================\"" Enter
+tmux send-keys -t ops "echo \"[AGENT CONNECTED — $(date '+%H:%M:%S %d/%m/%Y')]\"" Enter
+tmux send-keys -t ops "echo \"[live session — every command shows here]\"" Enter
+tmux send-keys -t ops "echo \"==============================\"" Enter
+sleep 1

@@ -1,4 +1,5 @@
 #!/bin/bash
+# SHEDLABS LAB TOOLKIT — guardian: keeps your tmux sessions alive. @thesecurityshed
 # ===== LAB GUARDIAN — keeps ROOT + EARWIG alive and pinned =====
 # Usage: lab lock | lab unlock
 export DISPLAY=:0
