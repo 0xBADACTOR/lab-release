@@ -1,8 +1,8 @@
-# SHEDLABS — LAB TOOLKIT
+# KALI: 0xBADACTOR EDITION
 
-### makes Kali Linux feel like a cheat code.
+### the easy-to-use hacking toolkit plugged into Kali Linux — made by ShedLabs · @thesecurityshed
 
-**made by ShedLabs · [@thesecurityshed](https://youtube.com/@thesecurityshed)**
+
 
 Kali ships with 600+ tools and zero hand-holding. The Lab Toolkit is a guided
 terminal layer on top of it: **one command, a clickable menu, 27 missions** —
@@ -127,6 +127,14 @@ The lab was built to be filmed and to be *visible*. `ops-ensure` opens a styled
 OPS terminal that stamps `[AGENT CONNECTED]` / `[AGENT DISCONNECTED]`, and any
 remote agent work can be routed through `ops_run "<command>"` so every command
 types itself out live on screen. `WATCH ME WORK` (menu 26) opens it.
+
+### 🤖 AI ASSISTANT — a local Kali-AI clone (`lab-ai`)
+
+A free, local clone of OffSec's Kali AI — no account, no cloud, no caps.
+Each install runs **its own Ollama brain** (no central server). It answers
+beginner questions, knows the whole menu, and can **run the safe tools itself**
+(scan localhost, check interfaces, crack a hash you give it — allowlisted + loopback-only).
+First boot: `lab-ai --setup` installs Ollama + pulls your model size.
 
 ### 🤖 HERMES CHAT — talk to an AI from the terminal
 

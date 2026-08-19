@@ -1,5 +1,4 @@
 #!/bin/bash
-# SHEDLABS LAB TOOLKIT — entry point (`lab menu`, `lab status`). @thesecurityshed
 # ===== LAB — one-command lab control =====
 #   lab            -> setup: recreate tmux sessions + styled terminals
 #   lab status     -> green status readout
@@ -72,9 +71,12 @@ lab_reset() {
   echo -e "${G}[LAB] reset done — wifi + tailscale back${R}"
 }
 
+menu_case() { bash ~/bin/lab-menu; }
+
 case "$1" in
   status) lab_status ;;
   clean) lab_clean ;;
   reset) lab_reset ;;
+  menu) menu_case ;;
   *) lab_setup ;;
 esac
