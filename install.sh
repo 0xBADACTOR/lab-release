@@ -35,7 +35,7 @@ run()  { if [ "$DRY" = 1 ]; then echo "    (dry) $*"; else "$@"; fi; }
 # ------------------------------------------------------------
 if [ "$MODE" = "uninstall" ]; then
   echo "ShedLabs Lab Toolkit — uninstall"
-  for f in lab lab-menu lab-lock lab-chat lab-logo lab-mcp ops-ensure ops_run; do
+  for f in lab lab-menu lab-lock lab-chat lab-logo lab-mcp ; do
     rm -f "$BIN_DIR/$f" && say "removed ~/bin/$f"
   done
   for f in .tmux.conf .Xresources .dialogrc .lab_config; do
@@ -85,7 +85,7 @@ fi
 mkdir -p "$BIN_DIR"
 say "installing lab scripts -> ~/bin (mcp server needs: pip install mcp on the agent host)" (backup at $BACKUP_DIR)"
 [ -d "$HOME/bin" ] && run mkdir -p "$BACKUP_DIR"
-for f in lab lab-menu lab-lock lab-chat lab-logo lab-mcp ops-ensure ops_run; do
+for f in lab lab-menu lab-lock lab-chat lab-logo lab-mcp ; do
   if [ -f "bin/$f" ]; then
     [ -f "$BIN_DIR/$f" ] && run cp "$BIN_DIR/$f" "$BACKUP_DIR/$f"
     run cp "bin/$f" "$BIN_DIR/$f"

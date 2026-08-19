@@ -8,7 +8,6 @@ terminal-native agent by Nous Research). This guide covers:
 2. **the CHAT LINK** — a terminal chat window that talks to your agent
    (the "HERMES CHAT" menu option) — how the pipe actually works
 3. **the MCP route** — your agent controls the lab's missions as tools
-4. **the OPS window** — watching the agent work, live
 
 ---
 
@@ -175,24 +174,7 @@ if __name__ == "__main__":
 
 The lab also exposes plain subcommands (`lab status`, `lab clean`, plus every
 menu mission as `lab menu --run N`) so any agent — MCP or not — can script it
-over SSH exactly like the OPS window does.
-
----
-
-## 4. The OPS window — watch the agent work
-
-Two helpers make agent work *visible* on the lab desktop:
-
-```bash
-ops-ensure            # opens the OPS terminal + stamps [AGENT CONNECTED]
-ops-ensure bye        # stamps [AGENT DISCONNECTED] when you wrap up
-ops_run "<command>"   # types the command into the OPS window, live,
-                      # and returns the output to the agent
-```
-
-Route agent commands through `ops_run` and every keystroke plays out on
-screen — camera-ready, no mystery. Menu option **26 · WATCH ME WORK** opens
-the same window.
+over plain SSH.
 
 ---
 
@@ -204,6 +186,5 @@ the same window.
    Kali → `lab-chat` (menu 27). Verified: `curl 127.0.0.1:8645/v1/models`.
 3. **MCP:** list `lab-mcp` in Hermes' `mcp_servers` → agent gets
    `mcp_lab_*` tools.
-4. **Visible:** `ops_run` types the agent's commands into the OPS window.
 5. **Watch the UA:** Python clients need a real `User-Agent` or the proxy
    403s them.

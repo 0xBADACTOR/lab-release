@@ -122,10 +122,9 @@ sub_lab() {
       "12" "CONFIG — defaults, interfaces, tx power" \
       "29" "AI ASSISTANT — ask the box (ollama)" \
       "27" "HERMES CHAT — terminal link to the agent" \
-      "26" "WATCH ME WORK — the ops window" \
       "0"  "STATUS + CLEAN — check the lab, then tidy" \
       "b"  "← back" 3>&1 1>&2 2>&3)
-    case $C in 12) config_run;; 29) ai_assistant;; 27) chat_link;; 26) ops_watch;; 0) ~/bin/lab status; echo; ~/bin/lab clean; read -p "  press enter";; b|*) break;; esac
+    case $C in 12) config_run;; 29) ai_assistant;; 27) chat_link;;0) ~/bin/lab status; echo; ~/bin/lab clean; read -p "  press enter";; b|*) break;; esac
   done
 }
 
@@ -848,22 +847,6 @@ PYEOF
 }
 
 # --- 26) ops window: my live session, visible on your screen -----
-ops_watch() {
-  title "WATCH ME WORK — OPS WINDOW"
-  export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority 2>/dev/null
-  # the ops tmux session = where the agent's commands run (visible to you)
-  tmux has-session -t ops 2>/dev/null || tmux new-session -d -s ops -x 100 -y 28 2>/dev/null
-  # the visible window attached to it
-  if ! xdotool search --name "OPS" 2>/dev/null | grep -q .; then
-    setsid nohup xterm -T OPS -geometry 100x28+30+80 -e "tmux attach -t ops" >/dev/null 2>&1 &
-    sleep 2
-  fi
-  good "OPS window up — this is where my live session shows"
-  info "when I work for you, my commands appear here in real time"
-  info "close it any time (it reopens with this option)"
-  read -p "  press enter"
-}
-
 # --- 27) hermes chat: the terminal link ------------------------
 chat_link() {
   title "HERMES CHAT — TERMINAL LINK"

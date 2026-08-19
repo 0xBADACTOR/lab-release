@@ -1,6 +1,6 @@
-# KALI: 0xBADACTOR EDITION
+# 0xBADACTOR: Addon for Kali Linux
 
-### the easy-to-use hacking toolkit plugged into Kali Linux — made by ShedLabs · @thesecurityshed
+### one command turns stock Kali into the 0xBADACTOR edition — the easy-to-use hacking toolkit — made by ShedLabs · @thesecurityshed
 
 
 
@@ -103,8 +103,7 @@ A clickable, bottom-docked menu (mouse or arrow keys). 27 options:
 | 23 | HACK A DEVICE | payload + listener in one guided flow |
 | 24 | CLONE A SITE | pull any page and serve it as a template |
 | 25 | **BACK TO NORMAL** | kill listeners/tunnels/servers, stop tor, restore proxychains + Firefox prefs + MAC |
-| 26 | WATCH ME WORK | opens the OPS window (see below) |
-| 27 | HERMES CHAT | terminal link to an AI assistant (see below) |
+| 26 | HERMES CHAT | terminal link to an AI assistant (see below) |
 
 Every mission prints a short **"what it did / why / what's next"** recap when it
 finishes, so you're learning the tool, not just clicking it.
@@ -113,7 +112,6 @@ finishes, so you're learning the tool, not just clicking it.
 
 tmux mouse mode is on. **Right-click any pane** → the LAB quick menu:
 `LAB MENU · LAB STATUS · CLEAN processes · BOOST TX POWER · BACK TO NORMAL ·
-WATCH ME WORK`. Click an item, done. No typing.
 
 ### 📋 Copy-paste that actually works
 
@@ -121,12 +119,7 @@ WATCH ME WORK`. Click an item, done. No typing.
 - plain xterms: select = copy, **middle-click = paste**
 - `xclip` handles the clipboard plumbing
 
-### 👁️ The OPS window — watch the agent work
-
-The lab was built to be filmed and to be *visible*. `ops-ensure` opens a styled
-OPS terminal that stamps `[AGENT CONNECTED]` / `[AGENT DISCONNECTED]`, and any
-remote agent work can be routed through `ops_run "<command>"` so every command
-types itself out live on screen. `WATCH ME WORK` (menu 26) opens it.
+the whole toolkit runs locally in the terminal — no cloud account, no tracking, no telemetry. 
 
 ### 🤖 AI ASSISTANT — a local Kali-AI clone (`lab-ai`)
 
@@ -140,7 +133,7 @@ First boot: `lab-ai --setup` installs Ollama + pulls your model size.
 
 `lab-chat` is a terminal chat client (SECURITY SHED branded) that talks to an
 OpenAI-compatible endpoint (default `127.0.0.1:8645`, easily re-pointed).
-Type `you ▸`, get `hermes ▸` replies — no browser, no phone, camera-ready.
+Type `you ▸`, get `hermes ▸` replies — no browser, no phone.
 Menu 27 opens it; `/exit` leaves. The full wiring — the reverse
 tunnel, the proxy, the MCP route where an agent drives the lab as tools, and
 **every account you need and who it's with** — lives in
@@ -149,8 +142,7 @@ tunnel, the proxy, the MCP route where an agent drives the lab as tools, and
 ### 🎨 The branding
 
 `lab-logo` prints the SECURITY SHED wordmark (white/purple ASCII, the mural
-palette) with the `SMARTER THAN THE LOCK` tagline. It's used by the chat
-window, the OPS window, and the install banner. The `.dialogrc` kills dialog's
+palette) with the `SMARTER THAN THE LOCK` tagline. It's used by the chat window and the install banner. The `.dialogrc` kills dialog's
 default blue box for a black/green/white lab theme.
 
 ### 🧹 The reset button
@@ -184,7 +176,7 @@ No fake-anonymous promises. That's the point of the lab.
 3. **One interface.** Everything lives in the same clickable menu — missions,
    config, proxies, cleanup, helpers. Muscle memory in an afternoon.
 4. **Visible learning.** The commands run on screen, the recaps explain them,
-   and the OPS window can show an agent doing the same things live.
+   and every command prints what it did and why — you learn by seeing it.
 5. **Safe by default.** Targets default to `127.0.0.1`, demoes are built for
    your own lab network, and the ethics line is in the installer's face.
 
@@ -212,8 +204,6 @@ Change any time from the menu (12 · CONFIG).
 ~/bin/lab-lock     guardian: keeps your tmux sessions alive
 ~/bin/lab-chat     the terminal AI chat client
 ~/bin/lab-logo     SECURITY SHED wordmark
-~/bin/ops-ensure   OPS window + agent connect/disconnect stamps
-~/bin/ops_run      run a command visibly in the OPS window
 ~/.tmux.conf       mouse mode, right-click menu, status bar
 ~/.Xresources      select-to-clipboard, middle-click paste
 ~/.dialogrc        the black/green dialog theme
