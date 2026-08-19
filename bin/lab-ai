@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""lab-ai v2 — the 0xBADACTOR AI assistant WITH tool execution.
+Local Ollama, free, no account, no caps. The model can RUN the lab's safe
+toolset (allowlisted) and explain the results — a local Kali-AI clone.
+Usage:  lab-ai                 (chat loop)
+        lab-ai "question"      (one-shot)
+        lab-ai --setup         (install ollama + pick a model)
+"""
+import json, os, shlex, subprocess, sys, urllib.request
+
+HOST  = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")
+MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:8b")
+MAX_OUT = 4000
+
+SYSTEM = """You are the AI assistant built into the 0xBADACTOR edition of Kali Linux —
+a local, free clone of Kali AI. You guide beginners and you can RUN safe tools
+yourself via run_tool. Rules:
+- Prefer running the tool over explaining it: the user's own machine + loopback
+  targets are fine (scanning localhost, checking interfaces, cracking a hash
+  the user gives you).
+- NEVER target anything that isn't loopback/private without the user explicitly
+  naming it as their own lab machine.
+- The lab toolkit menu (command: lab menu) has guided missions: 13 nmap,
+  8 gobuster, 16 nikto, 14 tshark, 6 hydra, 7 sqlmap, 3 wifite, 15 john/hashcat,
+  18 payload builder, 4 phishing, 28 tracker lab, 21 tunnels, 25 back to normal.
+  Tell the user the mission number when a guided run fits better.
+- Always defence-first: their own devices + sanctioned labs only.
+- Keep answers tight and simple for beginners."""
+
+TOOLS = [{
+  "type": "function",
+  "function": {
+    "name": "run_tool",
+    "description": "Run one of the lab's safe tools on the user's own machine "
+                   "(allowlisted only: nmap, ip/iw diagnostics, tshark, "
+                   "gobuster/nikto on loopback, hashcat/john on the user's "
+                   "hash files, lab status/clean, ping localhost).",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "command": {"type": "string", "description": "the full command to run"}
+      },
+      "required": ["command"]
+    }
+  }
+}]
+
+ALLOW = ["nmap", "ip ", "ip a", "iw ", "iwconfig", "ifconfig", "tshark", "ping -c",
+         "gobuster", "nikto", "hashcat", "john", "lab status", "lab clean",
+         "curl -s http://127.0.0.1", "curl -s http://localhost", "ss -tln", "ps aux | grep"]
+
+def allowed(cmd):
+    c = cmd.strip()
+    if not any(c.startswith(a) for a in ALLOW):
+        return False, "command not in the allowlist (lab-safe tools only). Use `lab menu` for the guided missions."
+    return True, ""
+
+def run_tool(command):
+    ok, why = allowed(command)
+    if not ok:
+        return f"REFUSED: {why}"
+    try:
+        r = subprocess.run(["bash", "-lc", command], capture_output=True, text=True, timeout=90)
+        out = (r.stdout or "") + (("\n" + r.stderr) if r.stderr else "")
+        return out[:MAX_OUT] or "(no output)"
+    except subprocess.TimeoutExpired:
+        return "(timed out after 90s)"
+    except Exception as e:
+        return f"(error: {e})"
+
+def detect_endpoint():
+    """Find which API this host speaks: Ollama native (/api/chat) or
+    OpenAI-compatible (/v1/chat/completions). The 404 cure."""
+    base = HOST.rstrip("/")
+    try:
+        r = urllib.request.urlopen(base + "/api/tags", timeout=5)
+        if r.status == 200:
+            return base + "/api/chat", "ollama"
+    except Exception:
+        pass
+    for v1 in (base + "/v1", base):
+        try:
+            r = urllib.request.urlopen(v1 + "/models", timeout=5)
+            if r.status == 200:
+                return v1 + "/chat/completions", "openai"
+        except Exception:
+            continue
+    raise RuntimeError(f"no Ollama or OpenAI endpoint at {HOST}")
+
+ENDPOINT, MODE = None, None
+
+def call(messages):
+    global ENDPOINT, MODE
+    if ENDPOINT is None:
+        ENDPOINT, MODE = detect_endpoint()
+    body = json.dumps({"model": MODEL, "messages": messages, "tools": TOOLS,
+                       "stream": False}).encode()
+    req = urllib.request.Request(ENDPOINT, data=body, headers={
+        "Content-Type": "application/json", "User-Agent": "lab-ai/2.1 (0xBADACTOR-edition)"})
+    with urllib.request.urlopen(req, timeout=240) as resp:
+        data = json.load(resp)
+    if MODE == "openai":
+        return data["choices"][0]["message"]
+    return data["message"]
+
+def agent_round(messages):
+    """One full loop: model -> (tool calls -> results) -> final answer."""
+    msg = call(messages)
+    messages.append({"role": "assistant", "content": msg.get("content", ""),
+                     **(({"tool_calls": msg.get("tool_calls")} if msg.get("tool_calls") else {}))})
+    for tc in msg.get("tool_calls", []):
+        fn = tc.get("function", {})
+        if fn.get("name") == "run_tool":
+            cmd = json.loads(fn.get("arguments", "{}")).get("command", "")
+            print(f"  [tool] running: {cmd}")
+            out = run_tool(cmd)
+            print(f"  [tool] output: {out[:200]}{'...' if len(out) > 200 else ''}")
+            messages.append({"role": "tool", "name": "run_tool", "content": out})
+            msg2 = call(messages)
+            messages.append({"role": "assistant", "content": msg2.get("content", "")})
+            return msg2.get("content", "")
+    return msg.get("content", "")
+
+def setup():
+    print("AI setup — local-only (your box runs its own ollama)")
+    if os.system("command -v ollama >/dev/null 2>&1") != 0:
+        print("[+] installing ollama (official installer)...")
+        if os.system("curl -fsSL https://ollama.com/install.sh | sh") != 0:
+            print("[!] install failed — try: curl -fsSL https://ollama.com/install.sh | sh")
+            return 1
+    else:
+        print("[+] ollama already installed")
+    print("  model? 1) qwen3:1.5b (any laptop)  2) qwen3:4b (8GB)  3) qwen3:8b (16GB, best)")
+    choice = input("  pick [3]: ").strip() or "3"
+    model = {"1": "qwen3:1.5b", "2": "qwen3:4b", "3": "qwen3:8b"}.get(choice, "qwen3:8b")
+    print(f"[+] pulling {model} (one-time)...")
+    os.system(f"ollama pull {model}")
+    print(f"[+] ready:  lab-ai   (model: {model})")
+    return 0
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--setup":
+        sys.exit(setup())
+    msgs = [{"role": "system", "content": SYSTEM}]
+    if len(sys.argv) > 1:
+        msgs.append({"role": "user", "content": " ".join(sys.argv[1:])})
+        try:
+            print(agent_round(msgs))
+        except Exception as e:
+            print(f"[link error: {e}]")
+        return
+    print("\n  AI ASSISTANT — 0xBADACTOR edition (tools ON) · /exit to leave\n")
+    while True:
+        try:
+            q = input("you> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            break
+        if q.lower() in ("/exit", "exit"):
+            break
+        if not q:
+            continue
+        msgs.append({"role": "user", "content": q})
+        try:
+            a = agent_round(msgs)
+        except Exception as e:
+            a = f"[link error: {e}]"
+        print(f"ai> {a}")
+        msgs = msgs[:1] + msgs[-14:]
+
+if __name__ == "__main__":
+    main()

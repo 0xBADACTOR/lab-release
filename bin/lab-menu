@@ -1,5 +1,4 @@
 #!/bin/bash
-# SHEDLABS LAB TOOLKIT — the guided 27-mission wizard. @thesecurityshed
 # ============================================================
 #  LAB-MENU — the guided attack suite
 #  A wizard that walks you through the whole toolkit:
@@ -42,6 +41,94 @@ mk_pane() { # $1 = pane name, $2 = command
   info "launched in tmux pane [$1]"
 }
 
+# --- sub-menus: the mission areas --------------------------------
+sub_recon() {
+  while true; do
+    C=$(dialog --begin "$(DY)" 1 --title "RECONNAISSANCE — find out what's there" \
+      --menu "pick a scan — arrows + enter, or mouse · b = back" 13 68 6 \
+      "13" "NMAP — port scan a target (what's open)" \
+      "8"  "GOBUSTER — hunt hidden web directories" \
+      "16" "NIKTO — scan a web server for known issues" \
+      "14" "TSHARK — capture + read packets" \
+      "2"  "MSF PORTSCAN — metasploit scan" \
+      "22" "BETTERCAP — arp spoof + sniff the network" \
+      "b"  "← back" 3>&1 1>&2 2>&3)
+    case $C in 13) nmap_run;; 8) gobuster_run;; 16) nikto_run;; 14) tshark_run;; 2) msf_portscan;; 22) bettercap_run;; b|*) break;; esac
+  done
+}
+sub_attack() {
+  while true; do
+    C=$(dialog --begin "$(DY)" 1 --title "ATTACKS — break into the lab targets" \
+      --menu "pick a mission — arrows + enter, or mouse · b = back" 13 68 7 \
+      "3"  "WIFITE — automated wifi attack (monitor mode)" \
+      "5"  "AIRCRACK — handshake capture + crack" \
+      "7"  "SQLMAP — test a URL for injection" \
+      "6"  "HYDRA — brute-force a login" \
+      "1"  "MSF LISTENER — reverse-shell handler" \
+      "9"  "NETCAT — open a listener" \
+      "23" "HACK A DEVICE — payload + listener flow" \
+      "b"  "← back" 3>&1 1>&2 2>&3)
+    case $C in 3) wifite_run;; 5) aircrack_run;; 7) sqlmap_run;; 6) hydra_run;; 1) msf_listener;; 9) nc_listener;; 23) hack_device;; b|*) break;; esac
+  done
+}
+sub_creds() {
+  while true; do
+    C=$(dialog --begin "$(DY)" 1 --title "CREDENTIALS — passwords, phishing, location" \
+      --menu "pick a mission — arrows + enter, or mouse · b = back" 13 68 6 \
+      "15" "JOHN/HASHCAT — crack a hash" \
+      "4"  "PHISHING — credential harvester" \
+      "17" "PHISHING TEMPLATES — library + customise" \
+      "24" "CLONE A SITE — template from any URL" \
+      "28" "TRACKER LAB — location pixel (start/log/make)" \
+      "b"  "← back" 3>&1 1>&2 2>&3)
+    case $C in 15) crack_run;; 4) phishing_run;; 17) phish_templates;; 24) clone_site;; 28) tracker_lab;; b|*) break;; esac
+  done
+}
+sub_anon() {
+  while true; do
+    C=$(dialog --begin "$(DY)" 1 --title "ANONYMITY — tor, proxies, tunnels" \
+      --menu "pick an option — arrows + enter, or mouse · b = back" 13 68 3 \
+      "11" "PROXIES — tor, proxychains, firefox routing, mac" \
+      "21" "TUNNELS — ssh forwards + scan via ssh/tor" \
+      "b"  "← back" 3>&1 1>&2 2>&3)
+    case $C in 11) proxies_run;; 21) tunnels_run;; b|*) break;; esac
+  done
+}
+sub_tools() {
+  while true; do
+    C=$(dialog --begin "$(DY)" 1 --title "TOOLBOX — build your own kit" \
+      --menu "pick a builder — arrows + enter, or mouse · b = back" 13 68 4 \
+      "18" "PAYLOAD BUILDER — msfvenom guided" \
+      "19" "TOOL INSTALLER — search + install tools" \
+      "20" "WORDLIST BUILDER — targeted lists" \
+      "b"  "← back" 3>&1 1>&2 2>&3)
+    case $C in 18) payload_builder;; 19) tool_installer;; 20) wordlist_builder;; b|*) break;; esac
+  done
+}
+sub_clean() {
+  while true; do
+    C=$(dialog --begin "$(DY)" 1 --title "CLEANUP — wipe + restore" \
+      --menu "pick an option — arrows + enter, or mouse · b = back" 13 68 3 \
+      "10" "CLEAN TRACES — wipe history + logs" \
+      "25" "BACK TO NORMAL — kill everything, undo tor/mac" \
+      "b"  "← back" 3>&1 1>&2 2>&3)
+    case $C in 10) clean_traces;; 25) back_to_normal;; b|*) break;; esac
+  done
+}
+sub_lab() {
+  while true; do
+    C=$(dialog --begin "$(DY)" 1 --title "LAB CONTROL — the box itself" \
+      --menu "pick an option — arrows + enter, or mouse · b = back" 13 68 6 \
+      "12" "CONFIG — defaults, interfaces, tx power" \
+      "29" "AI ASSISTANT — ask the box (ollama)" \
+      "27" "HERMES CHAT — terminal link to the agent" \
+      "26" "WATCH ME WORK — the ops window" \
+      "0"  "STATUS + CLEAN — check the lab, then tidy" \
+      "b"  "← back" 3>&1 1>&2 2>&3)
+    case $C in 12) config_run;; 29) ai_assistant;; 27) chat_link;; 26) ops_watch;; 0) ~/bin/lab status; echo; ~/bin/lab clean; read -p "  press enter";; b|*) break;; esac
+  done
+}
+
 menu_loop() {
   # open the lab first — but only if it isn't already up (running from
   # inside a lab window must not restart the very window you're in)
@@ -49,61 +136,25 @@ menu_loop() {
   tmux has-session -t root 2>/dev/null || bash ~/xterm_launch.sh >/dev/null 2>&1
   sleep 2
   while true; do
-    CHOICE=$(dialog --begin "$(DY)" 1 --title "LAB MENU" --menu "click an option — mouse works" 10 60 21 \
-      "1"  "Metasploit — reverse-shell listener" \
-      "2"  "Metasploit — port scan a target" \
-      "3"  "Wifite — automated Wi-Fi attack" \
-      "4"  "Phishing — credential harvester" \
-      "5"  "Aircrack — handshake capture + crack" \
-      "6"  "Hydra — brute-force a login" \
-      "7"  "SQLMap — test a URL for injection" \
-      "8"  "Gobuster — hunt web directories" \
-      "9"  "Netcat — open a listener" \
-      "10" "CLEAN TRACES — wipe history + logs" \
-      "11" "PROXIES — tor + proxychains + mac shuffle" \
-      "12" "CONFIG — lab settings + set defaults" \
-      "13" "NMAP — guided port scan" \
-      "14" "TSHARK — packet capture" \
-      "15" "JOHN/HASHCAT — crack a hash" \
-      "16" "NIKTO — web server scan" \
-      "17" "PHISHING TEMPLATES — library + customise" \
-      "18" "PAYLOAD BUILDER — msfvenom guided" \
-      "19" "TOOL INSTALLER — search + install" \
-      "20" "WORDLIST BUILDER — targeted lists" \
-      "21" "TUNNELS — ssh port forwards" \
-      "22" "BETERCAP — arp spoof + sniff" \
-      "23" "HACK A DEVICE — payload + listener" \
-      "24" "CLONE A SITE — template from any URL" \
-      "25" "BACK TO NORMAL — kill everything, undo tor/proxy/mac" \
-      "Q"  "Quit" 3>&1 1>&2 2>&3)
-    [ -z "$CHOICE" ] && CHOICE=Q
+    CHOICE=$(dialog --begin "$(DY)" 1 --title "LAB MENU — 0xBADACTOR TOOLKIT" \
+      --menu "pick a mission area — arrows + enter, or mouse · q = quit" 16 68 8 \
+      "1" "RECONNAISSANCE — scan ports, dirs, packets, web" \
+      "2" "ATTACKS — wifi, web, services, payloads, listeners" \
+      "3" "CREDENTIALS — cracking, phishing, location tracker" \
+      "4" "ANONYMITY — tor, proxies, tunnels, mac shuffle" \
+      "5" "TOOLBOX — builders, installers, wordlists" \
+      "6" "CLEANUP — clean traces, back to normal" \
+      "7" "LAB CONTROL — config, AI, chat, ops, status" \
+      "q" "QUIT — close the menu" 3>&1 1>&2 2>&3)
+    [ -z "$CHOICE" ] && CHOICE=q
     case $CHOICE in
-      1) msf_listener ;;
-      2) msf_portscan ;;
-      3) wifite_run ;;
-      4) phishing_run ;;
-      5) aircrack_run ;;
-      6) hydra_run ;;
-      7) sqlmap_run ;;
-      8) gobuster_run ;;
-      9) nc_listener ;;
-      10) clean_traces ;;
-      11) proxies_run ;;
-      12) config_run ;;
-      13) nmap_run ;;
-      14) tshark_run ;;
-      15) crack_run ;;
-      16) nikto_run ;;
-      17) phish_templates ;;
-      18) payload_builder ;;
-      19) tool_installer ;;
-      20) wordlist_builder ;;
-      21) tunnels_run ;;
-      22) bettercap_run ;;
-      23) hack_device ;;
-      24) clone_site ;;
-      25) back_to_normal ;;
-      0) ~/bin/lab status; echo; ~/bin/lab clean; read -p "  press enter";;
+      1) sub_recon ;;
+      2) sub_attack ;;
+      3) sub_creds ;;
+      4) sub_anon ;;
+      5) sub_tools ;;
+      6) sub_clean ;;
+      7) sub_lab ;;
       q|Q) dialog --begin "$(DY)" 10 --title "LAB MENU" --msgbox "bye. stay smarter than the lock." 6 40; exit 0;;
       *) warn "not a choice"; sleep 1;;
     esac
@@ -793,6 +844,83 @@ PYEOF
       info "nano open in pane root — save with ctrl+x then y"
     fi
   fi
+  read -p "  press enter"
+}
+
+# --- 26) ops window: my live session, visible on your screen -----
+ops_watch() {
+  title "WATCH ME WORK — OPS WINDOW"
+  export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority 2>/dev/null
+  # the ops tmux session = where the agent's commands run (visible to you)
+  tmux has-session -t ops 2>/dev/null || tmux new-session -d -s ops -x 100 -y 28 2>/dev/null
+  # the visible window attached to it
+  if ! xdotool search --name "OPS" 2>/dev/null | grep -q .; then
+    setsid nohup xterm -T OPS -geometry 100x28+30+80 -e "tmux attach -t ops" >/dev/null 2>&1 &
+    sleep 2
+  fi
+  good "OPS window up — this is where my live session shows"
+  info "when I work for you, my commands appear here in real time"
+  info "close it any time (it reopens with this option)"
+  read -p "  press enter"
+}
+
+# --- 27) hermes chat: the terminal link ------------------------
+chat_link() {
+  title "HERMES CHAT — TERMINAL LINK"
+  export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority 2>/dev/null
+  # is the link alive?
+  if curl -s -o /dev/null -w "%{http_code}" --max-time 5 http://127.0.0.1:8645/v1/models 2>/dev/null | grep -q 200; then
+    good "link: LIVE (reverse tunnel → hermes proxy)"
+  else
+    warn "link: DOWN — ask the agent to re-tunnel (chat needs the tunnel up)"
+  fi
+  # the chat window
+  if ! xdotool search --name "HERMES CHAT" 2>/dev/null | grep -q .; then
+    tmux kill-session -t chat 2>/dev/null
+    tmux new-session -d -s chat -x 100 -y 30 "~/bin/lab-chat" 2>/dev/null
+    setsid nohup xterm -T "HERMES CHAT" -geometry 100x30+400+60 -e "tmux attach -t chat" >/dev/null 2>&1 &
+    sleep 2
+  fi
+  good "HERMES CHAT window up — type a message"
+  read -p "  press enter"
+}
+
+# --- 28) tracker lab: the location-tracking pixel -----------------
+tracker_lab() {
+  title "TRACKER LAB"
+  export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority 2>/dev/null
+  while true; do
+    CHOICE=$(dialog --begin "$(DY)" 1 --title "TRACKER LAB" --menu " " 10 56 5 \
+      "1" "START — location tracker server" \
+      "2" "STOP — kill the tracker" \
+      "3" "STATUS — is it running" \
+      "4" "MAKE PIXEL — generate link + embed" \
+      "5" "LOG — see the captured hits" 3>&1 1>&2 2>&3)
+    case $CHOICE in
+      1) ~/bin/lab-tracker start; read -p "  press enter";;
+      2) ~/bin/lab-tracker stop; read -p "  press enter";;
+      3) ~/bin/lab-tracker status; read -p "  press enter";;
+      4) ~/bin/lab-tracker make; read -p "  press enter";;
+      5) ~/bin/lab-tracker log | head -30; read -p "  press enter";;
+      *) break;;
+    esac
+  done
+}
+
+# --- 29) ai assistant: the ollama brain -------------------------
+ai_assistant() {
+  title "AI ASSISTANT"
+  export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority 2>/dev/null
+  OLLAMA_HOST="${OLLAMA_HOST:-http://127.0.0.1:11434}"
+  if ! curl -s --max-time 4 "$OLLAMA_HOST/api/tags" >/dev/null 2>&1; then
+    warn "no local ollama at $OLLAMA_HOST — try: OLLAMA_HOST=http://<server>:11434 lab-ai"
+    read -p "  press enter"; return
+  fi
+  tmux kill-session -t ai 2>/dev/null
+  tmux new-session -d -s ai -x 100 -y 30 "OLLAMA_HOST=$OLLAMA_HOST ~/bin/lab-ai" 2>/dev/null
+  setsid nohup xterm -T "AI ASSISTANT" -geometry 100x30+60+400 -e "tmux attach -t ai" >/dev/null 2>&1 &
+  sleep 2
+  good "AI ASSISTANT window up — ask away"
   read -p "  press enter"
 }
 
